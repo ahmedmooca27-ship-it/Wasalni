@@ -106,11 +106,11 @@ function Qx({pickup:e,dest:n,active:i,onPick:o,extra:a,height:u=250}){
     if(!P||!x)return;
     x.clearLayers();
     const O=[];
-    (a||[]).forEach(z=>{if(z.lat==null)return;ei.circleMarker([z.lat,z.lng],{radius:7,color:"#ffffff",weight:2,fillColor:"#7ba894",fillOpacity:1}).bindTooltip(z.label||"",{direction:"top"}).addTo(x)});
+    (a||[]).forEach(z=>{if(z.lat==null)return;O.push([z.lat,z.lng]);ei.circleMarker([z.lat,z.lng],{radius:7,color:"#ffffff",weight:2,fillColor:"#7ba894",fillOpacity:1}).bindTooltip(z.label||"",{direction:"top"}).addTo(x)});
     e&&(ei.circleMarker([e.lat,e.lng],{radius:10,color:"#ffffff",weight:3,fillColor:"#2f6fed",fillOpacity:1}).bindTooltip(e.name||"الطلوع",{permanent:!0,direction:"top"}).addTo(x),O.push([e.lat,e.lng]));
     n&&(ei.circleMarker([n.lat,n.lng],{radius:10,color:"#ffffff",weight:3,fillColor:"#1f9d55",fillOpacity:1}).bindTooltip(n.name||"الوصول",{permanent:!0,direction:"top"}).addTo(x),O.push([n.lat,n.lng]));
     e&&n&&ei.polyline([[e.lat,e.lng],[n.lat,n.lng]],{color:"#2f6fed",weight:3,dashArray:"6 8"}).addTo(x);
-    T.current||(T.current=!0,O.length>1?P.fitBounds(ei.latLngBounds(O),{padding:[34,34],maxZoom:15}):O.length===1&&P.setView(O[0],14));
+    O.length>1?P.fitBounds(ei.latLngBounds(O),{padding:[34,34],maxZoom:15}):O.length===1&&P.setView(O[0],14);
     setTimeout(()=>P.invalidateSize(),60)
   },[JSON.stringify(e),JSON.stringify(n),JSON.stringify(a||[])]);
   return g.jsx("div",{className:"wsl-map",ref:f,style:{height:u}})
