@@ -118,63 +118,24 @@ async function wslRefreshSession(r){const n2=await Lt(`${dt}/auth/v1/token?grant
         if (keys.length > 240) keys.slice(0, keys.length - 240).forEach((k) => delete st[k]);
         wslWriteLS(WSL_GEO_LS, st);
       }
-      function wslGeoLabel(j) {
-        if (!j) return "";
-        const a = j.address || {},
-          road = a.road || a.pedestrian || a.footway || a.residential || a.highway || a.square || a.path || "",
-          area = a.neighbourhood || a.quarter || a.suburb || a.city_district || a.town || a.village || a.hamlet || "",
-          bits = [];
-        if (road) bits.push(road);
-        if (area && area !== road) bits.push(area);
-        if (!bits.length && j.name) bits.push(j.name);
-        if (!bits.length && a.city) bits.push(a.city);
-        const out = bits.slice(0, 2).join(" · ").trim();
-        return out.length > 64 ? out.slice(0, 64).trim() : out;
-      }
-      async function wslReverseGeocode(lat, lng) {
+      function wslLocalPlaceLabel(lat, lng) {
         const la = Number(lat), ln = Number(lng);
         if (!isFinite(la) || !isFinite(ln)) return "";
         const hit = wslGeoCacheGet(la, ln);
         if (hit) return hit;
-        try {
-          const r = await fetch(
-            "https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=18&addressdetails=1&accept-language=ar&lat=" + la + "&lon=" + ln,
-            { headers: { Accept: "application/json" } },
-          );
-          if (r.ok) {
-            const label = wslGeoLabel(await r.json());
-            if (label) { wslGeoCacheSet(la, ln, label); return label; }
-          }
-        } catch (e) {}
-        try {
-          const rp = await fetch("https://photon.komoot.io/reverse?lat=" + la + "&lon=" + ln + "&limit=1");
-          if (rp.ok) {
-            const jp = await rp.json(),
-              pr = (jp && jp.features && jp.features[0] && jp.features[0].properties) || {},
-              bits2 = [];
-            if (pr.name) bits2.push(pr.name);
-            const area2 = pr.city || pr.district || pr.locality || pr.county || "";
-            if (area2 && area2 !== pr.name) bits2.push(area2);
-            const label2 = bits2.slice(0, 2).join(" · ").trim();
-            if (label2) {
-              wslGeoCacheSet(la, ln, label2);
-              return label2;
-            }
-          }
-        } catch (e) {}
-        try {
-          const r2 = await fetch(
-            "https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=" + la + "&longitude=" + ln + "&localityLanguage=ar",
-          );
-          if (r2.ok) {
-            const j2 = await r2.json();
-            const label = [j2.locality || j2.city || "", j2.principalSubdivision || ""].filter(Boolean).join(" · ").trim();
-            if (label) { wslGeoCacheSet(la, ln, label); return label; }
-          }
-        } catch (e) {}
-        return "";
+        const near = nA(la, ln);
+        let out = "";
+        if (near && isFinite(near.km)) {
+          if (near.km <= 0.45) out = near.name;
+          else if (near.km <= 12) out = "قريب من " + near.name;
+        }
+        if (out) wslGeoCacheSet(la, ln, out);
+        return out;
       }
-      const wslPinSvg = g.jsxs("svg", {
+      async function wslReverseGeocode(lat, lng) {
+        return wslLocalPlaceLabel(lat, lng);
+      }
+const wslPinSvg = g.jsxs("svg", {
         width: "36",
         height: "48",
         viewBox: "0 0 36 48",
