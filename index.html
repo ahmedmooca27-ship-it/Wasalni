@@ -784,7 +784,13 @@ Error generating stack: `+u.message+`
           ],
         });
       }
-      function WslRideHome({ pickup, dest, hasPickup, hasDest, onPickup, onDest, client, userId, drivers, onRequest, busy, msg }) {
+      
+function WslDriversNear({drivers,pickup}){
+  const n=pickup?(drivers||[]).filter(d=>d&&isFinite(d.lat)&&isFinite(d.lng)&&ir({lat:pickup.lat,lng:pickup.lng},{lat:d.lat,lng:d.lng})<=WSL_DRIVER_KM).length:0;
+  const txt=n===0?"مفيش سواقين متاحين قريب منك دلوقتي":n===1?"في سواق واحد متاح قريب منك":n===2?"في سواقين متاحين قريب منك":n<=10?"في "+n+" سواقين متاحين قريب منك":"في "+n+" سواق متاح قريب منك";
+  return g.jsxs("div",{className:"wsl-near"+(n>0?" is-on":""),children:[g.jsx("span",{className:"wsl-near-dot"}),g.jsx("span",{children:txt})]});
+}
+function WslRideHome({ pickup, dest, hasPickup, hasDest, onPickup, onDest, client, userId, drivers, onRequest, busy, msg }) {
         const [step, setStep] = H.useState(null),
           [queue, setQueue] = H.useState([]),
           [mode, setMode] = H.useState(""),
@@ -1067,6 +1073,7 @@ Error generating stack: `+u.message+`
                 }),
               ],
             }),
+            g.jsx(WslDriversNear, { drivers: drivers, pickup: pickup }),
             g.jsx(WslUsersCard, { client: client }),
             recents.length
               ? g.jsx("div", {
@@ -1119,9 +1126,9 @@ Error generating stack: `+u.message+`
                     points: [
                       { lat: pickup.lat, lng: pickup.lng, label: "أنت هنا", kind: "me" },
                       ...(drivers || []).map((d) => ({
-                        lat: d.lat,
-                        lng: d.lng,
-                        label: d.name,
+                        lat: Math.round(Number(d.lat) * 100) / 100,
+                        lng: Math.round(Number(d.lng) * 100) / 100,
+                        label: "سواق متاح",
                         kind: "driver",
                       })),
                     ],
@@ -2090,6 +2097,13 @@ body{background:var(--page);}
 .wsl-alertbox b{font-size:17px;}
 .wsl-alertbox span{font-size:14px;opacity:.92;}
 .wsl-alertbox .wsl-btn{background:#fff;color:#1f7a43;border:0;font-weight:700;}
+</style>
+<style>
+/* --- rider: drivers available nearby --- */
+.wsl-near{display:flex;align-items:center;gap:8px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 12px;font-size:14px;color:var(--ink);}
+.wsl-near-dot{width:9px;height:9px;border-radius:50%;flex:0 0 9px;background:#8a7d6b;}
+.wsl-near.is-on{border-color:#bfe3cc;background:#f4fbf6;color:#1f7a43;font-weight:600;}
+.wsl-near.is-on .wsl-near-dot{background:#1f7a43;}
 </style>
 </head>
   <body>
